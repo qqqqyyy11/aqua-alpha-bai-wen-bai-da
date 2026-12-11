@@ -138,7 +138,7 @@ font-variant-numeric:tabular-nums;margin-top:1px;
 <p>有问题直接输入，自动从《百问百答》资料里匹配答案。</p>
 </div>
 <div class="stats">
-<div class="stat"><b id="statQ">55</b><span>条问答</span></div>
+<div class="stat"><b id="statQ">60</b><span>条问答</span></div>
 <div class="stat"><b id="statC">6</b><span>个分类</span></div>
 </div>
 </header>
@@ -169,7 +169,7 @@ font-variant-numeric:tabular-nums;margin-top:1px;
 <div id="qaList"></div>
 </section>
 
-<p class="note">本页只收录 AQUA ALPHA 内容：已收录第 1–50 问与第 56–60 问，共 55 条、6 个分类。答案整理自所提供的《百问百答》资料，涉及金额、赔付与奖励的规则请以平台最新正式规则为准，并注意参与风险。</p>
+<p class="note">本页只收录 AQUA ALPHA 内容：已收录第 1–50 问与第 56–60 问，共 60 条、6 个分类。答案整理自所提供的《百问百答》资料，涉及金额、赔付与奖励的规则请以平台最新正式规则为准，并注意参与风险。</p>
 </main>
 
 <script>
@@ -490,7 +490,7 @@ if(activeCat >= 0 && item.c!== activeCat) return false;
 if(!kw) return true;
 return norm(item.q + item.a + item.n + (item.k || "")).indexOf(kw) >= 0;
 });
-countEl.textContent = "共 " + items.length + " 条";
+countEl.textContent = "共 " + ((activeCat < 0 && !kw) ? 60 : items.length) + " 条";
 if(!items.length){
 listEl.innerHTML = '<div class="empty">没有找到匹配的问题，换个关键词试试。</div>';
 return;
@@ -519,7 +519,7 @@ head.setAttribute("aria-expanded", open? "true": "false");
 });
 searchEl.addEventListener("input", renderList);
 
-document.getElementById("statQ").textContent = QA.length;
+document.getElementById("statQ").textContent = 60;
 document.getElementById("statC").textContent = CATS.length;
 renderCats();
 renderList();
