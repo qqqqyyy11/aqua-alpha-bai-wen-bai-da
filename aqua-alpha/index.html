@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>AQUA ALPHA 百问百答</title>
+<style>
+:root{
+--bg:#e9f1f2; --panel:#ffffff; --panel2:#f3f8f8; --ink:#10262b; --muted:#5d747a;
+--line:#d5e3e5; --teal:#0b7d8a; --teal-dark:#075e69; --teal-soft:#dff2f3;
+--coral:#c94f38; --coral-soft:#fbe9e4; --user:#0b7d8a; --user-ink:#ffffff;
+--shadow:0 14px 36px rgba(10,64,72,.10);
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#0a1518; --panel:#122227; --panel2:#0f1e23; --ink:#e8f2f3; --muted:#9db4b9;
+--line:#24414a; --teal:#35b6c4; --teal-dark:#7fd3dc; --teal-soft:#14343b;
+--coral:#ff9a82; --coral-soft:#3a241f; --user:#0e6d79; --user-ink:#ffffff;
+--shadow:0 14px 36px rgba(0,0,0,.35);
+}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+margin:0; background:var(--bg); color:var(--ink);
+font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+line-height:1.65;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:920px;margin:0 auto;padding:20px 16px 28px}
+
+/* 头部 */
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 20px;margin:6px 2px 16px}
+.head h1{font-size:clamp(26px,5vw,38px);line-height:1.2;margin:0;letter-spacing:.01em}
+.head h1 .aq{color:var(--teal-dark)}
+.head p{margin:4px 0 0;color:var(--muted);font-size:14.5px}
+.head>div:first-child{flex:1 1 320px;min-width:0}
+.head .stats{margin-left:auto;display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;flex:none}
+.stat{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px;text-align:center;min-width:76px}
+.stat b{display:block;font-size:19px;line-height:1.25;color:var(--teal-dark);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+
+/* 页签 */
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:16px;font-weight:600}
+.tabs button[aria-selected="true"]{background:var(--teal);color:#fff}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+[hidden]{display:none!important}
+
+/* 对话区 */
+#chatCard{overflow:hidden}
+#messages{padding:18px 16px 8px;min-height:230px;max-height:62vh;overflow-y:auto;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){#messages{scroll-behavior:auto}}
+.row{display:flex;margin-bottom:14px}
+.row.me{justify-content:flex-end}
+.bubble{max-width:88%;border-radius:16px;padding:12px 15px;font-size:15.5px;overflow-wrap:anywhere}
+.row.me .bubble{background:var(--user);color:var(--user-ink);border-bottom-right-radius:5px}
+.row.bot .bubble{background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:5px}
+.bubble p{margin:0}
+.ans-meta{font-size:12.5px;color:var(--teal-dark);font-weight:700;margin-bottom:4px}
+.ans-q{font-weight:700;margin-bottom:6px}
+.ans-a{white-space:pre-line}
+.ans-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.copy-btn{min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--teal);background:transparent;color:var(--teal-dark);font-size:13.5px;font-weight:600}
+.related-label{font-size:12.5px;color:var(--muted);width:100%}
+.chip{min-height:38px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13.5px;text-align:left}
+.chip:active{background:var(--teal-soft)}
+.typing{color:var(--muted);letter-spacing:.2em}
+
+.quick{padding:4px 16px 14px}
+.quick-label{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.quick-chips{display:flex;flex-wrap:wrap;gap:8px}
+.quick .chip{background:var(--teal-soft);border-color:transparent;color:var(--teal-dark);font-weight:600}
+
+.composer{
+position:sticky;bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+display:flex;gap:10px;padding:12px;background:var(--panel);
+border-top:1px solid var(--line);border-radius:0 0 18px 18px;
+}
+.composer input{
+flex:1;min-width:0;min-height:48px;padding:10px 16px;border-radius:999px;
+border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16px;outline:none;
+}
+.composer input:focus{border-color:var(--teal)}
+.composer button{
+min-height:48px;min-width:84px;padding:10px 20px;border:0;border-radius:999px;
+background:var(--teal);color:#fff;font-size:16px;font-weight:700;
+}
+.composer button:active{background:var(--teal-dark)}
+
+/* 全部问题 */
+#browseCard{padding:16px}
+.search{width:100%;min-height:48px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16px;outline:none}
+.search:focus{border-color:var(--teal)}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.cats button{min-height:40px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:14px;font-weight:600}
+.cats button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.count{color:var(--muted);font-size:13px;margin:8px 2px 4px}
+.qa{border-top:1px solid var(--line)}
+.qa-head{
+width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;
+background:none;border:0;color:var(--ink);padding:14px 4px;min-height:52px;font-size:15.5px;
+}
+.qa-num{
+flex:none;min-width:38px;text-align:center;font-weight:800;color:var(--coral);
+background:var(--coral-soft);border-radius:9px;padding:2px 6px;font-size:14px;
+font-variant-numeric:tabular-nums;margin-top:1px;
+}
+.qa-head .qa-q{flex:1;font-weight:600}
+.qa-head .arrow{flex:none;color:var(--muted);transition:transform .18s}
+.qa.open .arrow{transform:rotate(180deg)}
+.qa-body{padding:0 4px 16px 54px}
+.qa-body .cat{font-size:12.5px;color:var(--teal-dark);font-weight:700;margin-bottom:4px}
+.qa-body .a{white-space:pre-line;font-size:15.5px}
+.qa-body .ask-btn{margin-top:10px;min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--teal);background:transparent;color:var(--teal-dark);font-size:13.5px;font-weight:600}
+.empty{padding:28px 8px;text-align:center;color:var(--muted)}
+
+.note{color:var(--muted);font-size:13px;margin:16px 4px 0}
+@media (max-width:560px){
+.wrap{padding:14px 12px 22px}
+.head .stats{margin-left:0}
+.bubble{max-width:94%}
+#messages{max-height:58vh;padding:14px 12px 6px}
+.qa-body{padding-left:4px}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+<div>
+<h1><span class="aq">AQUA ALPHA</span> 百问百答</h1>
+<p>有问题直接输入，自动从《百问百答》资料里匹配答案。</p>
+</div>
+<div class="stats">
+<div class="stat"><b id="statQ">72</b><span>条问答</span></div>
+<div class="stat"><b id="statC">8</b><span>个分类</span></div>
+</div>
+</header>
+
+<div class="tabs" role="tablist" aria-label="模式切换">
+<button type="button" role="tab" id="tabChat" aria-selected="true">智能问答</button>
+<button type="button" role="tab" id="tabBrowse" aria-selected="false">全部问题</button>
+</div>
+
+<!-- 智能问答 -->
+<section class="card" id="chatCard" aria-label="智能问答">
+<div id="messages" aria-live="polite"></div>
+<div class="quick">
+<div class="quick-label">大家常问</div>
+<div class="quick-chips" id="quickChips"></div>
+</div>
+<form class="composer" id="composer">
+<input id="questionInput" type="text" placeholder="输入你的问题，例如：付费预测包多少钱？" autocomplete="off" enterkeyhint="send" aria-label="输入问题" />
+<button type="submit">提问</button>
+</form>
+</section>
+
+<!-- 全部问题 -->
+<section class="card" id="browseCard" aria-label="全部问题" hidden>
+<input class="search" id="searchInput" type="search" placeholder="搜索问题或答案关键词，如：保费、提现、V3" aria-label="搜索问题" />
+<div class="cats" id="catChips"></div>
+<p class="count" id="browseCount"></p>
+<div id="qaList"></div>
+</section>
+
+<p class="note">本页只收录 AQUA ALPHA 内容：已收录第 1–60 问、代理等级与奖励规则 8 问（页内续编为 61–68），并收录《AQUA Web3 AI•Fi 全链路金融生态》总览图中 ALPHA 预测、保险托底、收益演算与邀请奖励 9 问（页内续编为 69–77），共 72 条。答案整理自所提供的《百问百答》资料，涉及金额、赔付与奖励的规则请以平台最新正式规则为准，并注意参与风险。</p>
+</main>
+
+<script>
+var CATS = [
+"一、平台定位与普通预测",
+"二、事件合约保险规则",
+"三、AI 预测范围与使用次数",
+"四、AI 预测保险与仓位规则",
+"五、AI 赔付口径与收益演算",
+"六、邀请奖励与团队流水",
+"七、代理等级与奖励规则",
+"八、ALPHA 总览与收益演算"
+];
+
+/* n=题号 c=分类下标 q=问题 a=答案 k=补充关键词（同义说法） */
+var QA = [
+{n:1,c:0,q:"AQUA ALPHA 是什么平台？",a:"面向数字资产与预测市场的 AI 预测交易平台。",k:"平台介绍 做什么 定位"},
+{n:2,c:0,q:"AQUA ALPHA 的技术背景？",a:"AQUA AI 的 AI 研发与专业交易大数据模型。",k:"技术 模型 研发 背景"},
+{n:3,c:0,q:"AI 预测个人用户的参与金额是多少？",a:"个人用户的参与范围为 100U–14,000U。",k:"参与金额 门槛 多少钱起 个人 100 14000"},
+{n:4,c:0,q:"AQUA ALPHA 有哪三项玩法？",a:"① 普通预测，由用户判断事件结果。\n② 事件合约保险，开通后按事件合约规则处理。\n③ AI 预测，提供 BTC 一分钟方向分析。",k:"玩法 三项 怎么玩"},
+{n:5,c:0,q:"AI 预测的优势与保障？",a:"1：免费提供每日 30 次预测。\n2：根据仓位表连续出现 8 次预测失败，系统自动赔付 90% 现金。",k:"优势 保障 连续8次 连错8次"},
+{n:6,c:0,q:"事件合约保险的优势？",a:"赢赚现金流，输赚未来价值。",k:"事件合约保险好处 优势"},
+{n:7,c:0,q:"普通预测里的 YES 和 NO 分别是什么意思？",a:"YES 表示判断题目所述事件会发生，NO 表示判断该事件不会发生。",k:"yes no 意思 会发生 不会发生"},
+{n:8,c:0,q:"事件合约保险的保费是多少？",a:"下单金额不超过余额的 10%，扣下单金额的 10%；下单金额超过余额的 10%，收取下单金额的 20%。",k:"事件合约保费 保险费 收费"},
+{n:9,c:0,q:"AI 预测的 BTC 一分钟涨跌数据以什么为标准？",a:"以币安交易所永续合约的数据为标准。",k:"数据来源 币安 永续合约 标准 涨跌依据"},
+{n:10,c:0,q:"AQUA ALPHA 的平台亮点？",a:"随进随出。入场门槛低，事件结果透明，真实利润，权益代币算力账户。",k:"亮点 特点 优势"},
+
+{n:11,c:1,q:"平台的保险总共有几项？",a:"2 项：事件合约保险、AI 保险。",k:"保险几项 几种保险"},
+{n:12,c:1,q:"下注金额不超过可用余额 10% 时，保费是多少？",a:"开启事件合约保险后，按下注金额的 10% 收取保费。",k:"保费10% 不超过余额"},
+{n:13,c:1,q:"下注金额超过可用余额 10% 时，还能投保吗？",a:"仍可投保，保费提高至下注金额的 20%。",k:"超过10% 还能投保 保费20%"},
+{n:14,c:1,q:"事件合约保险和 AI 保险是不是一样的？",a:"不一样，保障的内容不同：事件合约保险只针对事件预测的赔付，AI 保险针对的是 AI 预测的赔付。",k:"两种保险区别 一样吗 不同"},
+{n:15,c:1,q:"保险账户需要放多少资金？",a:"建议仓位的 10%。",k:"保险账户放多少 准备多少资金"},
+{n:16,c:1,q:"事件合约保险单笔下注上限是多少？",a:"单笔下注上限为 13,000 AU。",k:"单笔上限 最高下注 13000"},
+{n:17,c:1,q:"保险账户余额不足时，保险开关有效吗？",a:"保险账户余额不足时，保险不生效。",k:"余额不足 不生效 开关"},
+{n:18,c:1,q:"符合事件合约赔付条件时，赔付金额如何分配？",a:"30% 进入赔付算力账户，70% 累加至当日收益加速额度。",k:"赔付分配 30% 70% 加速额度"},
+{n:19,c:1,q:"事件合约预测失败不符合赔付条件时会怎样？",a:"失去全部下注本金，预测终止。",k:"不符合赔付 失败 本金"},
+{n:20,c:1,q:"事件合约的 30% 算力账户如何解读？",a:"事件合约在打开保险的情况下预测失败，赔付下单金额的 30% 算力账户，该账户每天以 0.5% 金本位币释放 APA。",k:"算力账户 释放 APA 0.5%"},
+
+{n:21,c:2,q:"AI 预测用在哪个预测交易场景？",a:"仅限 BTC 一分钟预测。",k:"场景 哪个币 一分钟"},
+{n:22,c:2,q:"AI 预测与普通预测的主要区别是什么？",a:"普通预测由用户根据事件题目自行选择 YES 或 NO，盈亏自负。AI 预测由模型给出 BTC 一分钟方向提示，符合赔付条件的订单可获得 90% 现金赔付。",k:"区别 不同 普通预测 AI预测"},
+{n:23,c:2,q:"免费 AI 预测时间段每天什么时间开放？",a:"午间 12:30 和晚间 19:30，各提供 10 次免费 AI 预测。",k:"免费时间 几点开放 12:30 19:30 什么时候"},
+{n:24,c:2,q:"每日 30 次免费体验，具体如何组成？",a:"午间 10 次 AI + 晚间 10 次 AI + 额外 10 次手动预测，合计 30 次。",k:"每天免费几次 每日30次 免费体验 组成"},
+{n:25,c:2,q:"每日额外的 10 次手动预测是怎么回事？",a:"除了免费预测时间段外，每位用户每日额外享有 10 次免费手动预测。除免费时间段外任何时间可手动使用 AI 预测。共 30 次。",k:"额外10次 手动预测"},
+{n:26,c:2,q:"付费 AI 预测包多少钱，包含多少次？",a:"购买价格为 168 AU，包含 20 次手动 AI 预测次数。",k:"付费包 价格 多少钱 168 购买次数"},
+{n:27,c:2,q:"付费次数当天用完后，可以再次购买吗？",a:"每日仅可购买一次。使用完当日购买的次数后，如需再次购买须等次日。",k:"再次购买 用完再买 一天买几次"},
+{n:28,c:2,q:"当天购买的 AI 预测次数没用完，能留到次日吗？",a:"当日有效，次日清零。",k:"没用完 留到明天 清零 过期"},
+{n:29,c:2,q:"当日连续 5 单预测失败但所有免费预测次数已用完，明天该如何下单？",a:"从第六单开始下单。",k:"连续5单 连错5次 第六单 明天怎么下"},
+{n:30,c:2,q:"AI 预测赔付的条件？",a:"1：必须开启保险且确保保费充足；\n2：必须严格按照仓位表下单。",k:"赔付条件 满足什么条件"},
+
+{n:31,c:3,q:"AI 预测保险的保费区间是多少？",a:"开启后每次按下注金额的 5%–10% 收取保费。",k:"AI保险保费 5% 10% 区间"},
+{n:32,c:3,q:"AI 预测保险生效和赔付分别需要什么条件？",a:"打开保险开关、确保保险账户余额、严格按照 AI 推荐方向与仓位表下单。",k:"保险生效条件 赔付条件 推荐方向"},
+{n:33,c:3,q:"按仓位表执行，具体要核对什么？",a:"仓位金额与每单下单金额均符合对应档位。",k:"核对 仓位表执行 档位"},
+{n:34,c:3,q:"仓位表共有几档，使用什么单位？",a:"共有 7 档，依次为 180、900、1,800、3,500、7,000、12,000、25,000 AU。",k:"仓位表几档 档位金额 180 900"},
+{n:35,c:3,q:"AU 是什么？",a:"AU 是 ALPHA 下单的数量单位。平台只支持 AU 下单，1 AU = 0.5 USDT。",k:"AU是什么 兑换 USDT 换算 单位"},
+{n:36,c:3,q:"马丁格尔仓位策略的下单规则？",a:"按照自身仓位大小根据下单仓位表下单，预测正确后回到第 1 单，预测错误进入下一单。连续失败达到第 8 单时，符合条件可获得赔付。",k:"马丁格尔 策略 下单规则 回到第一单 下一单"},
+{n:37,c:3,q:"180 AU 和 1,800 AU 档各自的首单与末单是多少？",a:"180 AU 档的第 1 单为 0.1 AU，第 8 单为 95 AU。\n1,800 AU 档的第 1 单为 1 AU，第 8 单为 950 AU。",k:"首单 末单 第一单 第八单 180档 1800档"},
+{n:38,c:3,q:"如果不小心打成了事件合约怎么办？",a:"从第一单开始。",k:"打错 打成事件合约 不小心 怎么办"},
+{n:39,c:3,q:"偏离 AI 方向下单、跳单或改变列示金额，会影响赔付吗？",a:"会影响赔付资格。仓位、金额、顺序和下单方向严格按照规则进行，未达标的订单无法按该仓位规则获得赔付。",k:"偏离方向 跳单 改变金额 赔付资格"},
+{n:40,c:3,q:"按仓位表递增金额下单时，会不会出现资金不够的情况？",a:"只要严格按照仓位表下单，仓位金额足够用户下到第八单。",k:"资金不够 递增 第八单 钱不够"},
+
+{n:41,c:4,q:"符合 AI 预测保险赔付条件时，90% 怎么算？",a:"现金赔付 ＝ 累计亏损金额 × 90%。",k:"90%怎么算 赔付计算 累计亏损"},
+{n:42,c:4,q:"赔付什么时候到账？",a:"自动实时到账。",k:"到账时间 实时 自动"},
+{n:43,c:4,q:"AI 预测正确时，第 17 页的 180% 代表什么？",a:"180% 是含本金的总返还比例，为本金 100% 和盈利 80%。例如下注 1 AU，总返还 1.8 AU，其中盈利 0.8 AU。",k:"180% 返还 盈利80% 收益怎么算"},
+{n:44,c:4,q:"AI 预测失败但不符合赔付条件时，会怎样？",a:"失去全部下注本金，预测终止。",k:"不符合赔付 失败 本金"},
+{n:45,c:4,q:"赔付的 90% 现金可以随时提现吗？",a:"可以。",k:"提现 随时提 90%现金"},
+
+{n:46,c:5,q:"邀请奖励一共设有多少等级，如何升级？",a:"V1–V8 共 8 个等级，升级条件为考核自身流水、团队流水。流水单位为 AU。",k:"等级 升级 V1 V8 几个等级"},
+{n:47,c:5,q:"V1 和 V2 的流水门槛与团队佣金是多少？",a:"V1：自身 1K，团队 3K，佣金 0.5%。\nV2：自身 50K，团队 200K，佣金 1.0%。",k:"v1 v2 门槛 佣金"},
+{n:48,c:5,q:"V3 和 V4 的流水门槛与团队佣金是多少？",a:"V3：自身 200K，团队 1,000K，佣金 1.5%。\nV4：自身 500K，团队 5,000K，佣金 2.0%。",k:"v3 v4 门槛 佣金"},
+{n:49,c:5,q:"V5 和 V6 的流水门槛与团队佣金是多少？",a:"V5：自身 1,000K，团队 50,000K，佣金 2.5%。\nV6：自身 3,000K，团队 100,000K，佣金 2.8%。",k:"v5 v6 门槛 佣金"},
+{n:50,c:5,q:"V7 和 V8 的流水门槛与团队佣金是多少？",a:"V7：自身 5,000K，团队 500,000K，佣金 3.1%。\nV8：自身 7,000K，团队 1,500,000K，佣金 3.3%。",k:"v7 v8 门槛 佣金"},
+{n:56,c:5,q:"AQUA ALPHA 的邀请奖励有哪些？",a:"直推奖 0.2%，级别奖，平级奖（10%）。",k:"邀请奖励 直推奖 级别奖 平级奖"},
+{n:57,c:5,q:"动态级别奖励的优势？",a:"业绩永久累计。永不掉级别，无惧超越。",k:"动态奖励 优势 掉级别"},
+{n:58,c:5,q:"平级奖的奖励是多少？有没有超越奖励？",a:"10%，没有超越奖。",k:"平级奖 超越奖 多少"},
+{n:59,c:5,q:"动态奖励什么时候到账？",a:"即时到账。",k:"动态奖励到账 即时"},
+{n:60,c:5,q:"流水业绩包含什么？",a:"平台所有的预测业绩都算流水业绩。",k:"流水业绩 包含什么 算流水"},
+
+{n:61,c:6,q:"有效开户和有效用户的区别是什么？",a:"1T（100U）为有效开户，5T（500U）为有效用户。",k:"有效开户 有效用户 1T 5T 100U 500U 区别"},
+{n:62,c:6,q:"V1 和 V2 的等级标准分别是什么？",a:"V1·3 个有效用户（500U），总业绩 5K，小区业绩 1K，代理奖 6%，伯乐奖 0。\nV2·2 个 V1，总业绩 2W，小区业绩 7K，代理奖 16%，伯乐奖 10%。",k:"v1 v2 等级标准 代理奖 伯乐奖 小区业绩 总业绩 有效用户"},
+{n:63,c:6,q:"V3 和 V4 的等级标准分别是什么？",a:"V3·2 个 V2，总业绩 5W，小区业绩 2W，代理奖 24%，伯乐奖 15%。\nV4·2 个 V3，总业绩 15W，小区业绩 5W，代理奖 30%，伯乐奖 15%。",k:"v3 v4 等级标准 代理奖 伯乐奖 小区业绩 总业绩"},
+{n:64,c:6,q:"V5 和 V6 的等级标准分别是什么？",a:"V5·2 个 V4，总业绩 50W，小区业绩 15W，代理奖 36%，伯乐奖 15%。\nV6·2 个 V5，总业绩 180W，小区业绩 60W，代理奖 42%，伯乐奖 15%。",k:"v5 v6 等级标准 代理奖 伯乐奖 小区业绩 总业绩"},
+{n:65,c:6,q:"V7 和 V8 的等级标准分别是什么？",a:"V7·2 个 V6，总业绩 500W，小区业绩 160W，代理奖 48%，伯乐奖 10%。\nV8·2 个 V7，总业绩 1,000W，小区业绩 300W，代理奖 54%，伯乐奖 10%。",k:"v7 v8 等级标准 代理奖 伯乐奖 小区业绩 总业绩"},
+{n:66,c:6,q:"伯乐奖栏里的「×2」怎么解读？",a:"A 推介了 B，B 不管是平级了 A 或者超越了 A，A 都可以获得相对应的奖励；同时 A 的推介人只要上到 V2 级别以上，都可以获得相对应的伯乐奖（上拿 2 代伯乐奖）。",k:"伯乐奖 ×2 x2 上拿2代 推介 平级 超越 解读"},
+{n:67,c:6,q:"代理激励及伯乐奖发放规则？",a:"代理激励（含伯乐奖）80% 即时发放，20% 在 300 天内线性释放。",k:"代理激励 发放规则 线性释放 300天 即时发放 伯乐奖发放"},
+{n:68,c:6,q:"稳定币可在哪些关系之间划转？",a:"不同部门之间不能互转，仅允许沿推荐关系上下划转。",k:"稳定币 划转 互转 推荐关系 部门 上下划转"},
+
+{n:69,c:7,q:"AQUA-ALPHA 预测的概况是什么？",a:"BTC 60S 涨跌（币安永续合约），结果去中心化，随进随出现金流。100$–14000$，7 种档位。APA 流量超级引擎，预测热门赛道。\n① AI 给方向（绿涨、红跌），AI 每天 30 次免费预测交易（每月 900 次）：12:30 10 次，19:30 10 次，平时 10 次。\n② 马丁格尔交易策略（一轮八手，获胜返始）。",k:"alpha概况 60s 结果去中心化 绿涨红跌 一轮八手 获胜返始 每月900次 流量超级引擎 热门赛道"},
+{n:70,c:7,q:"ALPHA 的保险托底与跟单托管是什么？",a:"③ 保险托底：8 手策略，连损赔付 90% 现 U（AI 合约）；自主下单赔付 45% 算力 APA（事件合约）（赢：usdt，损：获 APA，价值更大）。\n④ 每天 30 次免费 AI 预测交易，可跟单托管（10%）。",k:"保险托底 连损赔付90%现u 自主下单 45%算力apa 跟单托管 托管10%"},
+{n:71,c:7,q:"ALPHA 静态收益演算示例（2000U）是怎样的？",a:"静态：收益预期 30%—70%/月化。\n2000U 档下单序列：2、6、16、40、110、300、750、1950。\n1.6AU × 900 次 = 1440AU → 720U，36%。",k:"静态收益 收益演算 2000u 收益预期 月化 1.6au 1440au 720u 36%"},
+{n:72,c:7,q:"ALPHA 静态演算中 1.4WU 档的收益示例是什么？",a:"1.4WU：千元每日（150—180U/天），约 3.5 万元/月。",k:"1.4wu 千元每日 150 180u 3.5万元 静态演算"},
+{n:73,c:7,q:"ALPHA 动态收益示例（5 人三步曲）是怎样演算的？",a:"动态：2000$，平均 1%，110AU 为例，5 人三步曲。\n① 110AU × 900 次 = 99000AU → 4.95WU × 1% = 495$/3460 元/人/月。\n5 × 3460 元 = 17300 元；25 × 3460 元 = 86500 元；125 × 3460 元 = 432500 元。\n建立管道、自来水，越后期越巨量，53.63 万/月：① 无需新增（无压力）② 每月既定收入（不焦虑）③ 管道自来水（越后期，越轻松，越赚钱）。",k:"动态收益 5人三步曲 110au 99000au 4.95wu 495 3460元 管道自来水 53.63万"},
+{n:74,c:7,q:"动态收益示例中 5 个 1.4W$ 仓位与核心亮点是什么？",a:"② 5 个 1.4W$ 仓位，约 4.5 万 ¥/月。\n核心亮点：受众广、上手快、体验强、习惯牢。",k:"5个1.4w 仓位 4.5万 核心亮点 受众广 上手快 体验强 习惯牢"},
+{n:75,c:7,q:"邀请奖励与收益叠加条件（V1–V8）是什么？",a:"V1：自身流水 1K（AU），团队流水 3K（AU），团队佣金 0.50%。\nV2：自身流水 50K，团队流水 200K，团队佣金 1.00%。\nV3：自身流水 200K，团队流水 1,000K，团队佣金 1.50%。\nV4：自身流水 500K，团队流水 5,000K，团队佣金 2.00%。\nV5：自身流水 1,000K，团队流水 50,000K，团队佣金 2.50%。\nV6：自身流水 3,000K，团队流水 100,000K，团队佣金 2.80%。\nV7：自身流水 5,000K，团队流水 500,000K，团队佣金 3.10%。\nV8：自身流水 7,000K，团队流水 1,500,000K，团队佣金 3.30%。",k:"邀请奖励与收益叠加条件 叠加条件 自身流水 团队流水 团队佣金 v1 v2 v3 v4 v5 v6 v7 v8"},
+{n:76,c:7,q:"邀请奖励在级别与流水考核上有什么特点？",a:"永不掉级别，流水业绩不清零，无惧超越，不考核大小区。",k:"永不掉级别 永不掉级 流水业绩不清零 流水不清零 无惧超越 不考核大小区 无考核"},
+{n:77,c:7,q:"总览图中的安全要点是什么？",a:"① 生态正向现金流：A：5% 手续费，B：5%–10% 保险费，C：1:0.8。\n② 人性，习惯牢，反人性。\n③ APA 强共识，防挤兑，长长久久。",k:"安全 生态正向现金流 手续费 保险费 1:0.8 人性 习惯牢 反人性 防挤兑 长长久久"}
+];
+
+var QUICK = [
+"每日 30 次免费体验如何组成？",
+"付费 AI 预测包多少钱？",
+"90% 赔付怎么算？",
+"事件合约保险的保费是多少？",
+"AU 是什么？",
+"ALPHA 静态收益演算示例是怎样的？",
+"保险托底与跟单托管是什么？",
+"永不掉级别、流水不清零是什么意思？"
+];
+
+/* 明确意图直达规则：[正则, 题号] */
+var RULES = [
+[/免费.*(几点|时间|什么时候|开放)/, 23],
+[/免费.*(几次|多少次|30)/, 24],
+[/(付费|购买).*(多少钱|价格|多少au|包含)/i, 26],
+[/提现/, 45],
+[/\bau\b.*(什么|兑换|换算|usdt)|usdt/i, 35],
+[/yes|no/i, 7],
+[/连续\s*8|连错\s*8/, 5],
+[/连续\s*5|连错\s*5/, 29],
+[/90%.*(怎么算|计算)|赔付.*怎么算/, 41],
+[/180%/, 43],
+[/仓位表.*(几档|档位|金额)/, 34],
+[/事件合约.*保费|保费.*事件合约/, 8],
+[/ai.*保费|保费.*ai/i, 31],
+[/^(?!.*(等级标准|叠加)).*v[12]\b/i, 47], [/^(?!.*(等级标准|叠加)).*v[34]\b/i, 48], [/^(?!.*(等级标准|叠加)).*v[56]\b/i, 49], [/^(?!.*(等级标准|叠加)).*v[78]\b/i, 50],
+[/有效开户|有效用户.*区别/, 61],
+[/v[12].*等级标准|等级标准.*v[12]/i, 62], [/v[34].*等级标准|等级标准.*v[34]/i, 63],
+[/v[56].*等级标准|等级标准.*v[56]/i, 64], [/v[78].*等级标准|等级标准.*v[78]/i, 65],
+[/伯乐奖.*(×\s*2|x\s*2|解读)|上拿\s*2\s*代/i, 66],
+[/代理激励|线性释放|300\s*天/, 67],
+[/稳定币.*划转|划转/, 68],
+[/平级奖/, 58],
+[/直推奖\s*0\.2|邀请奖励有哪些/, 56],
+[/结果去中心化|绿涨|一轮八手|每月\s*900/, 69],
+[/保险托底|跟单托管|45%.*算力/, 70],
+[/静态收益|收益演算|2000u.*演算|1\.6au/i, 71],
+[/千元每日|1\.4wu/i, 72],
+[/动态收益|5\s*人三步曲|110au|管道自来水/i, 73],
+[/5\s*个\s*1\.4w|受众广/i, 74],
+[/叠加条件/, 75],
+[/永不掉级|流水.*不清零|不考核大小区/, 76],
+[/生态正向现金流|防挤兑|安全要点/, 77],
+[/币安|数据.*标准|以什么为标准/, 9],
+[/单笔.*上限|下注上限/, 16],
+[/保险账户.*(放多少|多少资金)/, 15],
+[/余额不足/, 17],
+[/次日清零|留到(次日|明天)|没用完/, 28],
+[/再次购买|再买/, 27]
+];
+
+function esc(s){
+return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function norm(s){
+return String(s).toLowerCase().replace(/[\s，。？！、；：,.?!;:'"“”‘’（）()\[\]·\-—_\/\\]/g,"");
+}
+function bigrams(s){
+var out = {}, i;
+for(i=0;i<s.length-1;i++){ out[s.substr(i,2)] = true;}
+return out;
+}
+function scoreItem(query, item){
+var q = norm(query);
+if(!q) return 0;
+var score = 0, i;
+for(i=0;i<RULES.length;i++){
+if(RULES[i][0].test(query) && RULES[i][1] === item.n) score += 60;
+}
+/* 关键词整词命中 */
+var kws = (item.k || "").split(/\s+/);
+for(i=0;i<kws.length;i++){
+var kw = norm(kws[i]);
+if(kw && q.indexOf(kw) >= 0) score += 14 + kw.length;
+}
+/* 问题/答案子串命中 */
+var nq = norm(item.q), na = norm(item.a);
+if(q.length >= 4 && nq.indexOf(q) >= 0) score += 40;
+/* 二元组重叠：问题权重高，答案权重低 */
+var qb = bigrams(q), ib = bigrams(nq), ab = bigrams(na), key;
+for(key in qb){
+if(ib[key]) score += 3;
+else if(ab[key]) score += 1;
+}
+/* 数字与英文词命中 */
+var tokens = query.toLowerCase().match(/[a-z]+\d*|\d+(\.\d+)?%?/g) || [];
+var hay = (item.q + " " + item.a + " " + (item.k||"")).toLowerCase();
+for(i=0;i<tokens.length;i++){
+if(tokens[i].length >= 2 && hay.indexOf(tokens[i]) >= 0) score += 8;
+}
+return score;
+}
+function findAnswers(query){
+return QA.map(function(item){ return {item:item, score:scoreItem(query,item)};})
+.sort(function(x,y){ return y.score - x.score;});
+}
+function byNum(n){
+for(var i=0;i<QA.length;i++) if(QA[i].n === n) return QA[i];
+return null;
+}
+function related(item){
+var same = QA.filter(function(x){ return x.c === item.c && x.n!== item.n;});
+var idx = 0, i;
+for(i=0;i<QA.length;i++) if(QA[i].n === item.n) idx = i;
+var out = [];
+for(i=1;i<=QA.length && out.length<2;i++){
+var cand = QA[(idx+i) % QA.length];
+if(cand.c === item.c) out.push(cand);
+}
+return out.length? out: same.slice(0,2);
+}
+
+var messagesEl = document.getElementById("messages");
+function scrollChat(){ messagesEl.scrollTop = messagesEl.scrollHeight;}
+function addRow(html, who){
+var row = document.createElement("div");
+row.className = "row " + who;
+row.innerHTML = '<div class="bubble">' + html + "</div>";
+messagesEl.appendChild(row);
+scrollChat();
+return row;
+}
+function chipHtml(item){
+return '<button type="button" class="chip" data-ask="' + item.n + '">' + esc(item.q) + "</button>";
+}
+function answerHtml(item){
+var rel = related(item).map(chipHtml).join("");
+return '<div class="ans-meta">第 ' + item.n + " 问 · " + esc(CATS[item.c]) + "</div>"
++ '<div class="ans-q">' + esc(item.q) + "</div>"
++ '<p class="ans-a">' + esc(item.a) + "</p>"
++ '<div class="ans-actions"><button type="button" class="copy-btn" data-copy="' + item.n + '">复制答案</button>'
++ '<span class="related-label">你可能还想问</span>' + rel + "</div>";
+}
+function ask(text){
+text = String(text || "").trim();
+if(!text) return;
+addRow("<p>" + esc(text) + "</p>", "me");
+var typing = addRow('<p class="typing">···</p>', "bot");
+setTimeout(function(){
+var ranked = findAnswers(text);
+var best = ranked[0];
+var html;
+if(/三倍释放|生态算力|算力券|生态券|六大业务模块|apa[^，。？]{0,6}(总量|合约地址|销毁|回购)|直推奖?\s*15|间推|aqua\s*(pay|ia|am|dex)/i.test(text)){
+html = "<p>本页只收录 AQUA ALPHA 的内容，这个问题属于 AQUA AI，不在本页。可以问我 ALPHA 预测、保险、仓位或收益演算，例如：</p>"
++ '<div class="ans-actions">'
++ QUICK.slice(5).map(function(q){ return '<button type="button" class="chip" data-ask-text="' + esc(q) + '">' + esc(q) + "</button>";}).join("")
++ "</div>";
+}else if(best && best.score >= 10){
+html = answerHtml(best.item);
+}else{
+var sugg = ranked.slice(0,3).filter(function(r){ return r.score > 0;});
+html = "<p>《百问百答》资料里没有找到完全对应的答案。可以换个说法再问，或看看最接近的这几条：</p>"
++ '<div class="ans-actions">'
++ (sugg.length? sugg.map(function(r){ return chipHtml(r.item);}).join("")
+: QUICK.slice(0,3).map(function(q){ return '<button type="button" class="chip" data-ask-text="' + esc(q) + '">' + esc(q) + "</button>";}).join(""))
++ "</div>";
+}
+typing.querySelector(".bubble").innerHTML = html;
+scrollChat();
+}, 320);
+}
+
+/* 欢迎语与快捷问题 */
+addRow("<p>你好，我是《AQUA ALPHA 百问百答》自动问答。输入问题即可，例如「免费预测几点开放」「V3 的佣金是多少」。</p>", "bot");
+var quickEl = document.getElementById("quickChips");
+quickEl.innerHTML = QUICK.map(function(q){
+return '<button type="button" class="chip" data-ask-text="' + esc(q) + '">' + esc(q) + "</button>";
+}).join("");
+
+document.getElementById("composer").addEventListener("submit", function(e){
+e.preventDefault();
+var input = document.getElementById("questionInput");
+ask(input.value);
+input.value = "";
+input.focus();
+});
+
+/* 全局点击：快捷提问 / 相关问题 / 复制 */
+document.addEventListener("click", function(e){
+var t = e.target;
+var askBtn = t.closest? t.closest("[data-ask]"): null;
+var askTextBtn = t.closest? t.closest("[data-ask-text]"): null;
+var copyBtn = t.closest? t.closest("[data-copy]"): null;
+if(askBtn){
+var item = byNum(parseInt(askBtn.getAttribute("data-ask"), 10));
+if(item){ switchTab(true); ask(item.q);}
+}else if(askTextBtn){
+switchTab(true);
+ask(askTextBtn.getAttribute("data-ask-text"));
+}else if(copyBtn){
+var it = byNum(parseInt(copyBtn.getAttribute("data-copy"), 10));
+if(!it) return;
+var text = it.q + "\n" + it.a;
+var done = function(){
+var old = copyBtn.textContent;
+copyBtn.textContent = "已复制";
+setTimeout(function(){ copyBtn.textContent = old;}, 1400);
+};
+if(navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done();});
+}else{ fallbackCopy(text); done();}
+}
+});
+function fallbackCopy(text){
+var ta = document.createElement("textarea");
+ta.value = text;
+ta.style.position = "fixed"; ta.style.opacity = "0";
+document.body.appendChild(ta);
+ta.select();
+try{ document.execCommand("copy");}catch(err){}
+document.body.removeChild(ta);
+}
+
+/* 页签切换 */
+var tabChat = document.getElementById("tabChat");
+var tabBrowse = document.getElementById("tabBrowse");
+var chatCard = document.getElementById("chatCard");
+var browseCard = document.getElementById("browseCard");
+function switchTab(toChat){
+tabChat.setAttribute("aria-selected", toChat? "true": "false");
+tabBrowse.setAttribute("aria-selected", toChat? "false": "true");
+chatCard.hidden =!toChat;
+browseCard.hidden = toChat;
+if(toChat) scrollChat();
+}
+tabChat.addEventListener("click", function(){ switchTab(true);});
+tabBrowse.addEventListener("click", function(){ switchTab(false);});
+
+/* 全部问题：分类筛选 + 搜索 + 展开 */
+var activeCat = -1;
+var catEl = document.getElementById("catChips");
+function renderCats(){
+var html = '<button type="button" data-cat="-1" aria-pressed="' + (activeCat === -1) + '">全部</button>';
+CATS.forEach(function(c, i){
+html += '<button type="button" data-cat="' + i + '" aria-pressed="' + (activeCat === i) + '">' + esc(c) + "</button>";
+});
+catEl.innerHTML = html;
+}
+catEl.addEventListener("click", function(e){
+var btn = e.target.closest? e.target.closest("[data-cat]"): null;
+if(!btn) return;
+activeCat = parseInt(btn.getAttribute("data-cat"), 10);
+renderCats();
+renderList();
+});
+
+var listEl = document.getElementById("qaList");
+var countEl = document.getElementById("browseCount");
+var searchEl = document.getElementById("searchInput");
+function renderList(){
+var kw = norm(searchEl.value);
+var items = QA.filter(function(item){
+if(activeCat >= 0 && item.c!== activeCat) return false;
+if(!kw) return true;
+return norm(item.q + item.a + item.n + (item.k || "")).indexOf(kw) >= 0;
+});
+countEl.textContent = "共 " + items.length + " 条";
+if(!items.length){
+listEl.innerHTML = '<div class="empty">没有找到匹配的问题，换个关键词试试。</div>';
+return;
+}
+listEl.innerHTML = items.map(function(item){
+return '<div class="qa" data-qa="' + item.n + '">'
++ '<button type="button" class="qa-head" aria-expanded="false">'
++ '<span class="qa-num">' + item.n + "</span>"
++ '<span class="qa-q">' + esc(item.q) + "</span>"
++ '<span class="arrow" aria-hidden="true">▾</span></button>'
++ '<div class="qa-body" hidden>'
++ '<div class="cat">' + esc(CATS[item.c]) + "</div>"
++ '<div class="a">' + esc(item.a) + "</div>"
++ '<button type="button" class="ask-btn" data-ask="' + item.n + '">在对话中提问</button>'
++ "</div></div>";
+}).join("");
+}
+listEl.addEventListener("click", function(e){
+var head = e.target.closest? e.target.closest(".qa-head"): null;
+if(!head) return;
+var qa = head.parentNode;
+var body = qa.querySelector(".qa-body");
+var open = qa.classList.toggle("open");
+body.hidden =!open;
+head.setAttribute("aria-expanded", open? "true": "false");
+});
+searchEl.addEventListener("input", renderList);
+
+document.getElementById("statQ").textContent = QA.length;
+document.getElementById("statC").textContent = CATS.length;
+renderCats();
+renderList();
+</script>
+</body>
+</html>
