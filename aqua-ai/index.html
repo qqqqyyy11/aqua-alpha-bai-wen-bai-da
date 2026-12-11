@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>AQUA AI 百问百答</title>
+<style>
+:root{
+--bg:#e9f1f2; --panel:#ffffff; --panel2:#f3f8f8; --ink:#10262b; --muted:#5d747a;
+--line:#d5e3e5; --teal:#0b7d8a; --teal-dark:#075e69; --teal-soft:#dff2f3;
+--coral:#c94f38; --coral-soft:#fbe9e4; --user:#0b7d8a; --user-ink:#ffffff;
+--shadow:0 14px 36px rgba(10,64,72,.10);
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#0a1518; --panel:#122227; --panel2:#0f1e23; --ink:#e8f2f3; --muted:#9db4b9;
+--line:#24414a; --teal:#35b6c4; --teal-dark:#7fd3dc; --teal-soft:#14343b;
+--coral:#ff9a82; --coral-soft:#3a241f; --user:#0e6d79; --user-ink:#ffffff;
+--shadow:0 14px 36px rgba(0,0,0,.35);
+}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+margin:0; background:var(--bg); color:var(--ink);
+font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+line-height:1.65;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:920px;margin:0 auto;padding:20px 16px 28px}
+
+/* 头部 */
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 20px;margin:6px 2px 16px}
+.head h1{font-size:clamp(26px,5vw,38px);line-height:1.2;margin:0;letter-spacing:.01em}
+.head h1 .aq{color:var(--teal-dark)}
+.head p{margin:4px 0 0;color:var(--muted);font-size:14.5px}
+.head>div:first-child{flex:1 1 320px;min-width:0}
+.head .stats{margin-left:auto;display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;flex:none}
+.stat{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px;text-align:center;min-width:76px}
+.stat b{display:block;font-size:19px;line-height:1.25;color:var(--teal-dark);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+
+/* 页签 */
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:16px;font-weight:600}
+.tabs button[aria-selected="true"]{background:var(--teal);color:#fff}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+[hidden]{display:none!important}
+
+/* 对话区 */
+#chatCard{overflow:hidden}
+#messages{padding:18px 16px 8px;min-height:230px;max-height:62vh;overflow-y:auto;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){#messages{scroll-behavior:auto}}
+.row{display:flex;margin-bottom:14px}
+.row.me{justify-content:flex-end}
+.bubble{max-width:88%;border-radius:16px;padding:12px 15px;font-size:15.5px;overflow-wrap:anywhere}
+.row.me .bubble{background:var(--user);color:var(--user-ink);border-bottom-right-radius:5px}
+.row.bot .bubble{background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:5px}
+.bubble p{margin:0}
+.ans-meta{font-size:12.5px;color:var(--teal-dark);font-weight:700;margin-bottom:4px}
+.ans-q{font-weight:700;margin-bottom:6px}
+.ans-a{white-space:pre-line}
+.ans-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.copy-btn{min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--teal);background:transparent;color:var(--teal-dark);font-size:13.5px;font-weight:600}
+.related-label{font-size:12.5px;color:var(--muted);width:100%}
+.chip{min-height:38px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13.5px;text-align:left}
+.chip:active{background:var(--teal-soft)}
+.typing{color:var(--muted);letter-spacing:.2em}
+
+.quick{padding:4px 16px 14px}
+.quick-label{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.quick-chips{display:flex;flex-wrap:wrap;gap:8px}
+.quick .chip{background:var(--teal-soft);border-color:transparent;color:var(--teal-dark);font-weight:600}
+
+.composer{
+position:sticky;bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+display:flex;gap:10px;padding:12px;background:var(--panel);
+border-top:1px solid var(--line);border-radius:0 0 18px 18px;
+}
+.composer input{
+flex:1;min-width:0;min-height:48px;padding:10px 16px;border-radius:999px;
+border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16px;outline:none;
+}
+.composer input:focus{border-color:var(--teal)}
+.composer button{
+min-height:48px;min-width:84px;padding:10px 20px;border:0;border-radius:999px;
+background:var(--teal);color:#fff;font-size:16px;font-weight:700;
+}
+.composer button:active{background:var(--teal-dark)}
+
+/* 全部问题 */
+#browseCard{padding:16px}
+.search{width:100%;min-height:48px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16px;outline:none}
+.search:focus{border-color:var(--teal)}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.cats button{min-height:40px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:14px;font-weight:600}
+.cats button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.count{color:var(--muted);font-size:13px;margin:8px 2px 4px}
+.qa{border-top:1px solid var(--line)}
+.qa-head{
+width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;
+background:none;border:0;color:var(--ink);padding:14px 4px;min-height:52px;font-size:15.5px;
+}
+.qa-num{
+flex:none;min-width:38px;text-align:center;font-weight:800;color:var(--coral);
+background:var(--coral-soft);border-radius:9px;padding:2px 6px;font-size:14px;
+font-variant-numeric:tabular-nums;margin-top:1px;
+}
+.qa-head .qa-q{flex:1;font-weight:600}
+.qa-head .arrow{flex:none;color:var(--muted);transition:transform .18s}
+.qa.open .arrow{transform:rotate(180deg)}
+.qa-body{padding:0 4px 16px 54px}
+.qa-body .cat{font-size:12.5px;color:var(--teal-dark);font-weight:700;margin-bottom:4px}
+.qa-body .a{white-space:pre-line;font-size:15.5px}
+.qa-body .ask-btn{margin-top:10px;min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--teal);background:transparent;color:var(--teal-dark);font-size:13.5px;font-weight:600}
+.empty{padding:28px 8px;text-align:center;color:var(--muted)}
+
+.note{color:var(--muted);font-size:13px;margin:16px 4px 0}
+@media (max-width:560px){
+.wrap{padding:14px 12px 22px}
+.head .stats{margin-left:0}
+.bubble{max-width:94%}
+#messages{max-height:58vh;padding:14px 12px 6px}
+.qa-body{padding-left:4px}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+<div>
+<h1><span class="aq">AQUA AI</span> 百问百答</h1>
+<p>有问题直接输入，自动从《百问百答》资料里匹配答案。</p>
+</div>
+<div class="stats">
+<div class="stat"><b id="statQ">54</b><span>条问答</span></div>
+<div class="stat"><b id="statC">6</b><span>个分类</span></div>
+</div>
+</header>
+
+<div class="tabs" role="tablist" aria-label="模式切换">
+<button type="button" role="tab" id="tabChat" aria-selected="true">智能问答</button>
+<button type="button" role="tab" id="tabBrowse" aria-selected="false">全部问题</button>
+</div>
+
+<!-- 智能问答 -->
+<section class="card" id="chatCard" aria-label="智能问答">
+<div id="messages" aria-live="polite"></div>
+<div class="quick">
+<div class="quick-label">大家常问</div>
+<div class="quick-chips" id="quickChips"></div>
+</div>
+<form class="composer" id="composer">
+<input id="questionInput" type="text" placeholder="输入你的问题，例如：三倍释放是什么意思？" autocomplete="off" enterkeyhint="send" aria-label="输入问题" />
+<button type="submit">提问</button>
+</form>
+</section>
+
+<!-- 全部问题 -->
+<section class="card" id="browseCard" aria-label="全部问题" hidden>
+<input class="search" id="searchInput" type="search" placeholder="搜索问题或答案关键词，如：APA、算力券、直推奖" aria-label="搜索问题" />
+<div class="cats" id="catChips"></div>
+<p class="count" id="browseCount"></p>
+<div id="qaList"></div>
+</section>
+
+<p class="note">已收录《百问百答高频考点梳理》47 问（照片编号 Q01–Q47）与《AQUA Web3 AI•Fi 全链路金融生态》总览图中 AQUA AI 部分 7 问（项目概况、APA 定位、算力释放与代理激励机制），共 54 条。ALPHA 预测玩法与收益演算见《AQUA ALPHA 百问百答》。答案整理自所提供的资料，涉及金额与奖励的规则请以平台最新正式规则为准，并注意参与风险。</p>
+</main>
+
+<script>
+var CATS = [
+"一、项目定位与品牌背景",
+"二、六大业务模块与协同",
+"三、APA 定位与使用场景",
+"四、APA 回购与销毁",
+"五、生态算力与释放模型",
+"六、全链路金融生态总览（AQUA AI）"
+];
+
+/* n=题号 c=分类下标 q=问题 a=答案 k=补充关键词（同义说法） */
+var QA = [
+
+
+
+
+
+
+
+{n:1,c:0,q:"AQUA AI 的战略定位是什么？",a:"AQUA AI GROUP 定位为「AI × Web3 全球智能金融生态」，重点是将 AI 引入支付、预测、投资、资产管理、交易和流通等环节。",k:"战略定位 全球智能金融生态 web3 group"},
+{n:2,c:0,q:"品牌名称 AQUA 含义是什么？",a:"AQUA 取自拉丁文，意为「水」。品牌借水随环境改变形态的特点，表达金融服务随场景而变的理念。",k:"品牌名称 含义 拉丁文 水 aqua是什么意思"},
+{n:3,c:0,q:"AQUA 的品牌理念有哪些关键词？",a:"Flow 流动、Connect 连接、Everywhere 渗透、Instant 快速、Seamless 无缝。五个词概括了对资产流动、场景连接和服务体验的设想。",k:"品牌理念 关键词 flow connect everywhere instant seamless"},
+{n:4,c:0,q:"六大业务模块共用什么底座？",a:"AI Agent（AI 智能体）、MPC 钱包（多方计算钱包）与 APA 权益体系。三者分别对应智能服务、钱包入口和生态权益。",k:"底座 共用 ai agent mpc钱包 apa权益体系"},
+{n:5,c:0,q:"AQUA 规划中的最终产品形态是什么？",a:"AI 原生超级金融 App。以一个 MPC 钱包为入口，连接数字资产、传统金融、外汇、黄金及大宗资产。",k:"最终产品形态 超级金融app 超级app mpc钱包入口"},
+{n:6,c:0,q:"AQUA 超级 App 规划连接哪些具体资产？",a:"数字资产包括链上资产等。传统金融包括股票、基金、债券。未来规划连接多币种外汇、黄金及大宗资产。",k:"超级app 连接资产 股票 基金 债券 外汇 黄金 大宗"},
+{n:7,c:0,q:"实体算力中心布局在哪里？",a:"韩国、日本、马来西亚布局 65 兆瓦（MW）算力中心，用于支撑 AI 训练和链上节点运行。",k:"算力中心 布局 韩国 日本 马来西亚 65兆瓦 mw"},
+{n:8,c:0,q:"算力芯片合作资源？",a:"NVIDIA、三星、SK 海力士，以及腾讯、字节跳动、米哈游、千问等。",k:"芯片 合作资源 nvidia 三星 海力士 腾讯 字节跳动 米哈游 千问"},
+{n:9,c:0,q:"AQUA AI 是谁做的？",a:"AQUA AI 由新加坡 AQUA AI 基金会联合亚洲资本与产业资源推动，AQUA 未来基金会 2022 年成立。",k:"谁做的 基金会 新加坡 2022 亚洲资本"},
+{n:10,c:0,q:"AQUA 的上市公司背景及意义？",a:"与韩国上市公司实现币股联动，打通传统金融市场与 WEB3 业务的合规通道。",k:"上市公司 背景 币股联动 韩国 合规通道"},
+{n:11,c:1,q:"AQUA AI 的六大业务模块分别是什么？",a:"① AQUA ALPHA（AI 预测交易） ② AQUA PAY（AI 原生支付） ③ SOCIAL & SKILL（AI 社交与技能） ④ AQUA IA（AI 投顾） ⑤ AQUA AM（AI 资管） ⑥ AQUA DEX（AI 交易）",k:"六大业务模块 六大模块 alpha pay social skill ia am dex"},
+{n:12,c:1,q:"AQUA ALPHA 主要做什么？",a:"作为 AI 预测交易模块，聚焦全球热点事件预测，以 AI 辅助分析和决策，是六大生态的流量引擎。",k:"alpha主要做什么 流量引擎 热点事件预测"},
+{n:13,c:1,q:"AQUA ALPHA 涉及哪些预测场景？",a:"体育、加密金融、电竞、娱乐及事件合约。",k:"预测场景 体育 电竞 娱乐 加密金融"},
+{n:14,c:1,q:"AQUA PAY 规划覆盖哪些支付场景？",a:"稳定币支付、跨境支付和 Agent-to-Agent 支付。",k:"pay 支付场景 稳定币支付 跨境支付 agent-to-agent"},
+{n:15,c:1,q:"SOCIAL & SKILL 在生态中承担什么角色？",a:"将交易行为与社交互动结合，提升生态用户活跃度与粘性。",k:"social skill 角色 社交 活跃度 粘性"},
+{n:16,c:1,q:"AQUA IA 主要为用户提供什么？",a:"定位于 AI 投资顾问与研究辅助。为用户提供个人 AI Agent，协助整理市场信息、开展研究及专题分析。",k:"ia 投顾 投资顾问 研究辅助 个人ai agent"},
+{n:17,c:1,q:"AQUA AM 主要为用户提供什么？",a:"定位于 AI 资产管理，覆盖策略组合、资产管理和自动化管理。",k:"am 资管 资产管理 策略组合 自动化管理"},
+{n:18,c:1,q:"AQUA DEX 在六大模块中负责什么？",a:"定位于 AI 交易与资产流通，计划由 AI Agent 连接全球金融资产，提供交易与相关服务。",k:"dex 负责 交易 资产流通 全球金融资产"},
+{n:19,c:1,q:"从预测获客到交易流通，业务如何衔接？",a:"AI 预测获客 → 支付沉淀 → AI 服务 → 资产管理 → 交易流通，通过持续的 AI 服务承接用户后续需求。",k:"业务衔接 预测获客 支付沉淀 交易流通 承接"},
+{n:20,c:1,q:"AQUA IA、AQUA AM 和 AQUA DEX 如何快速区分？",a:"IA 侧重研究与分析，AM 侧重资产组合及策略管理，DEX 侧重交易与资产流通。分别对应信息判断、资产管理与交易执行三个环节。",k:"ia am dex 区分 快速区分 信息判断 交易执行"},
+{n:21,c:2,q:"APA 在 AQUA AI 中的定位是什么？",a:"APA 是贯穿 AQUA AI 的生态代币，也是共享权益体系的一部分。包括服务支付、工具购买、调用额度及权益兑换等用途。",k:"apa定位 生态代币 共享权益 服务支付 工具购买 调用额度"},
+{n:22,c:2,q:"APA 的六大应用模块？",a:"SOCIAL & SKILL、AQUA IA、AQUA AM 和 AQUA DEX、AQUA ALPHA、AQUA pay",k:"apa六大应用模块 应用模块"},
+{n:23,c:2,q:"APA 在 SOCIAL & SKILL 中规划怎么用？",a:"可用于购买 AI 技能包及智能体调用额度，也可订阅创作者工具、专业内容和高级会员，支付智能体任务服务费，或兑换数字内容与创作者服务权益。",k:"apa social skill 怎么用 技能包 创作者 高级会员"},
+{n:24,c:2,q:"APA 在 AQUA IA 中规划怎么用？",a:"可用于购买 AI 投研报告、市场研究和专题分析，支付高级数据、研究工具和 API 调用费用，并兑换个性化研究、专业会员及 AI 分析额度。",k:"apa ia 怎么用 投研报告 市场研究 api调用"},
+{n:25,c:2,q:"APA 在 AQUA AM 中规划怎么用？",a:"可用于支付资产管理工具和策略服务，兑换策略分析、风险分析和组合管理工具，并用于会员、数据服务和自动化管理相关功能。",k:"apa am 怎么用 资产管理工具 策略服务 风险分析"},
+{n:26,c:2,q:"APA 在 AQUA DEX 中规划怎么用？",a:"可用于支付交易工具、行情分析、数据和协议服务，购买 AI 交易辅助与策略分析工具，并可用于 API 调用、增值功能及会员权益。",k:"apa dex 怎么用 交易工具 行情分析 协议服务"},
+{n:27,c:2,q:"APA 在 AI 时代的定位？",a:"APA 定位于 AI 生态通用功能型通证，对标 BNB，打造 AI 时代的首个生态基础设施型代币，连接 AI 应用、算力资源与生态价值。",k:"apa ai时代定位 对标bnb 功能型通证 基础设施型代币"},
+{n:28,c:2,q:"如何理解「免费 AI 技能包」与「APA 购买技能包」？",a:"免费与付费的功能、额度及适用功能会根据免费付费的功能使用的权限和额度不一样。",k:"免费技能包 apa购买技能包 区别 权限 额度"},
+{n:29,c:2,q:"APA 的产出机制？",a:"权益及算力产出、预测市场算力产出、参与平台其他活动获得算力产出。",k:"apa产出机制 产出 算力产出 预测市场"},
+{n:30,c:2,q:"APA 总量、合约地址？",a:"总量 2100 万枚。合约地址与白皮书近期官方发布。",k:"apa总量 合约地址 2100万 白皮书"},
+{n:31,c:3,q:"APA 销毁路径？",a:"① 生态卖币销毁 ② 经营回购销毁 ③ 链上或协议手续费销毁。",k:"apa销毁路径 卖币销毁 经营回购 手续费销毁"},
+{n:32,c:3,q:"通缩销毁的 5% 指什么？",a:"智能合约按每笔卖出 APA 的 5% 作为交易税用于销毁。",k:"通缩销毁 5% 交易税 卖出销毁"},
+{n:33,c:3,q:"卖出 1,000 枚 APA，销毁多少个 APA？",a:"1,000 × 5% = 50 枚 APA。",k:"卖出1000 销毁多少 50枚"},
+{n:34,c:3,q:"APA 的核心价值？",a:"产出有规则、使用有场景、消耗可统计、机制可验证。",k:"apa核心价值 产出有规则 使用有场景 消耗可统计"},
+{n:35,c:3,q:"未来哪些可能用于回购销毁 APA 的经营来源？",a:"支付服务、订阅、AI 服务、商户服务等。",k:"回购销毁 经营来源 支付服务 订阅 商户服务"},
+{n:36,c:3,q:"经营回购销毁如何理解执行顺序？",a:"业务产生经营收入 → 从市场回购 APA → 销毁回购所得 APA。",k:"经营回购 执行顺序 经营收入 市场回购"},
+{n:37,c:3,q:"APA 的销毁路径？",a:"生态参与（购买算力）→ 获得 APA → 生态使用（AI 服务、支付、预测、资管、交易）→ 形成生态业务收入 → 按规则回购与销毁 → 动态调节流通供给。",k:"apa销毁路径 生态参与 购买算力 动态调节 流通供给"},
+{n:38,c:3,q:"APA 的价值闭环？",a:"真实使用 → 真实收入 → 回购 / 销毁 → 生态价值增强。使用越多，潜在销毁与回购动力越强，。",k:"apa价值闭环 真实使用 真实收入 生态价值增强"},
+{n:39,c:4,q:"生态算力的参与单位 T 和 U 如何换算？",a:"1T = 100U，10T = 1,000U。",k:"生态算力 单位换算 1t 100u 10t"},
+{n:40,c:4,q:"三倍释放是什么意思？",a:"10T（1,000U）为例，总释放额度为 3,000U。采用静动结合加速出局制。",k:"三倍释放 总释放额度 3000u 静动结合 出局"},
+{n:41,c:4,q:"按 3,000U 总释放额度，总共可以获得哪几类权益？",a:"① 10% 生态券，即 300U 价值的生态券。 ② 10% 算力券，即价值 300U 的算力券。 ③ 80% APA，对应价值 2,400U 的 APA。",k:"3000u 权益 生态券 算力券 80% apa 2400"},
+{n:42,c:4,q:"算力每日释放多少？一个月能赚多少？",a:"日释放 0.4%–0.8%、月化约 20%，",k:"算力每日释放 日释放 月化 一个月赚多少 0.4% 0.8%"},
+{n:43,c:4,q:"三类资产的目的是什么？",a:"生态券拉动整体生态繁荣，算力券扩大算力规模，APA 持币待涨",k:"三类资产 目的 生态券 算力券 持币待涨"},
+{n:44,c:4,q:"生态券主要用于什么？",a:"未来用于 AQUA 六大生态内消费。",k:"生态券用途 生态内消费"},
+{n:45,c:4,q:"算力券的复购如何理解？",a:"拥有算力券可用于下次生态算力购买的现金抵扣",k:"算力券复购 现金抵扣 下次购买"},
+{n:46,c:4,q:"算力券满足什么条件才允许用于复购？",a:"1：须出局的算力券才可使用。2：须满足对应订单金额的 30% 才允许复购使用。以 1,000U 生态算力订单为例，按这一比例计算可使用 300U 算力券复购。",k:"算力券复购条件 出局 30% 订单金额"},
+{n:47,c:4,q:"APA 金本位币结算的优势？",a:"每日释放 0.4%–0.8% 的 U 进入账户，用户可随时兑换成 APA。优势 1：无惧涨跌，优势二：可在币价低的时候兑换更多数量的 APA",k:"金本位 结算优势 无惧涨跌 兑换apa 币价低"},
+
+{n:48,c:5,q:"AQUA-AI 的概况：趋势、生态三要素与双手两座是什么？",a:"① 趋势：AI、Web3、RWA。\n② 生态三要素：实体（长久），资本（强大）（传统 + Web3），用户（价值）。\n③ AQUA：水，基建，流动，连接。\n④ 双手两座：一手传统实体 → AI ← 一手 Web3 生态。\n实体一侧为实体基座，Web3 生态一侧为 AQUA PAY 钱包底座。",k:"概况 趋势 生态三要素 双手两座 传统实体 web3生态 实体基座 钱包底座 rwa"},
+{n:49,c:5,q:"传统实体一侧包括什么？",a:"算力中心 65 兆瓦（韩国、日本、马来西亚、新加坡等），芯片订单（海力士、腾讯等头部芯片供应链）。\n上市公司（韩国）、家族办公室、AQUA AI 基金会、持牌券商。\n与六大业务生态之间以 RWA、币股同权相连接。",k:"传统实体 算力中心 新加坡 芯片订单 芯片供应链 家族办公室 持牌券商 币股同权"},
+{n:50,c:5,q:"总览图中 APA 的定位与发行方式是什么？",a:"APA 为唯一代币：强应用、强通缩、强共识。3 倍算力释放为唯一途径，无空投，无节点预售，无私公募。",k:"apa唯一代币 强应用 强通缩 强共识 无空投 无节点预售 无私公募 唯一途径"},
+{n:51,c:5,q:"静态 3 倍算力释放中「金本位 3 倍 × 币结算 100 倍」与核心亮点是什么？",a:"1P = 100U，10P → 1000U × 3：10% 生态券、10% 算力券、80% APA（金本位币结算）。日：0.4%—0.8%，金本位 3 倍 × 币结算 100 倍。\n核心亮点：① 价值高 ② 稀缺 ③ 早早鸟。",k:"1p 100u 金本位3倍 币结算100倍 价值高 稀缺 早早鸟 静态核心亮点"},
+{n:52,c:5,q:"动态加速释放由哪几部分组成？",a:"直：5%（奖励 10% 期权）；间：5%；代理：54%（V1–V8）；伯乐：2 代（10–15%）。\n注：1T 为有效开户，5T 为有效用户，享有代理激励。",k:"动态加速释放 奖励10%期权 代理54% 伯乐2代 享有代理激励"},
+{n:53,c:5,q:"代理激励机制（加速释放）的直推奖 15% 怎么拆分？",a:"直推奖 15%：5% 即刻到账，10% 以锁仓 APA 形式发放。",k:"直推奖15% 直推15 锁仓apa 即刻到账 拆分 期权"},
+{n:54,c:5,q:"间推奖是多少？代理激励机制的目的是什么？",a:"间推奖 5%，即刻到账。\n代理激励机制（加速释放）：通过合理的激励分配，激发用户增长与生态活力，构建可持续的长期收益体系。",k:"间推奖 间推5% 即刻到账 代理激励机制 长期收益体系"},
+];
+
+var QUICK = [
+"AQUA AI 的战略定位是什么？",
+"AQUA AI 的六大业务模块分别是什么？",
+"APA 总量、合约地址？",
+"APA 销毁路径？",
+"三倍释放是什么意思？",
+"算力每日释放多少？一个月能赚多少？",
+"生态算力的参与单位 T 和 U 如何换算？",
+"代理激励机制的直推奖 15% 怎么拆分？"
+];
+
+/* 明确意图直达规则：[正则, 题号] */
+var RULES = [
+[/(付费|购买).*(多少钱|价格|多少au|包含)/i, 26],
+[/\bau\b.*(什么|兑换|换算|usdt)|usdt/i, 35],
+[/yes|no/i, 7],
+[/ai.*保费|保费.*ai/i, 31],
+[/^(?!.*(等级标准|叠加)).*v[12]\b/i, 47], [/^(?!.*(等级标准|叠加)).*v[34]\b/i, 48], [/^(?!.*(等级标准|叠加)).*v[56]\b/i, 49], [/^(?!.*(等级标准|叠加)).*v[78]\b/i, 50],
+[/v[12].*等级标准|等级标准.*v[12]/i, 62], [/v[34].*等级标准|等级标准.*v[34]/i, 63],
+[/v[56].*等级标准|等级标准.*v[56]/i, 64], [/v[78].*等级标准|等级标准.*v[78]/i, 65],
+[/伯乐奖.*(×\s*2|x\s*2|解读)|上拿\s*2\s*代/i, 66],
+[/战略定位|全球智能金融生态/, 1],
+[/品牌名称|aqua.*(含义|什么意思)|拉丁文/i, 70],
+[/品牌理念|flow|seamless/i, 71],
+[/底座/, 4],
+[/最终产品形态|超级金融/, 5],
+[/算力中心|65\s*兆瓦/, 7],
+[/芯片.*合作|nvidia|海力士/i, 76],
+[/谁做的|基金会.*成立|2022/, 9],
+[/上市公司|币股联动/, 10],
+[/六大业务模块|六大模块分别/, 11],
+[/流量引擎/, 12],
+[/aqua\s*pay|跨境支付/i, 82],
+[/ia.*am.*dex|快速区分/i, 88],
+[/apa.*(总量|合约地址)|2100\s*万/i, 98],
+[/对标\s*bnb|功能型通证/i, 95],
+[/apa.*产出机制/i, 97],
+[/通缩销毁|交易税/, 32],
+[/卖出\s*1,?000/, 33],
+[/apa.*核心价值/i, 102],
+[/价值闭环/, 38],
+[/三倍释放/, 40],
+[/三类资产/, 43],
+[/生态券.*(用于|用途|消费)/, 44],
+[/算力券.*(条件|允许|出局)/, 46],
+[/算力券.*复购/, 45],
+[/金本位/, 47],
+[/日释放|每日释放多少|月化/, 42],
+[/直推奖.*(15|锁仓|拆分|即刻|期权)|锁仓\s*apa/i, 121],
+[/间推/, 54],
+[/代理激励机制/, 54],
+[/生态三要素|双手两座|趋势.*rwa/i, 116],
+[/家族办公室|持牌券商|币股同权/, 49],
+[/无空投|无节点预售|无私公募|唯一代币/, 50],
+[/币结算\s*100|早早鸟/, 51],
+[/动态加速释放/, 52],
+[/静态收益|收益演算|2000u.*演算|1\.6au/i, 125],
+[/千元每日|1\.4wu/i, 126],
+[/动态收益|5\s*人三步曲|110au|管道自来水/i, 127],
+[/5\s*个\s*1\.4w|受众广/i, 128],
+];
+
+function esc(s){
+return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function norm(s){
+return String(s).toLowerCase().replace(/[\s，。？！、；：,.?!;:'"“”‘’（）()\[\]·\-—_\/\\]/g,"");
+}
+function bigrams(s){
+var out = {}, i;
+for(i=0;i<s.length-1;i++){ out[s.substr(i,2)] = true;}
+return out;
+}
+function scoreItem(query, item){
+var q = norm(query);
+if(!q) return 0;
+var score = 0, i;
+for(i=0;i<RULES.length;i++){
+if(RULES[i][0].test(query) && RULES[i][1] === item.n) score += 60;
+}
+/* 关键词整词命中 */
+var kws = (item.k || "").split(/\s+/);
+for(i=0;i<kws.length;i++){
+var kw = norm(kws[i]);
+if(kw && q.indexOf(kw) >= 0) score += 14 + kw.length;
+}
+/* 问题/答案子串命中 */
+var nq = norm(item.q), na = norm(item.a);
+if(q.length >= 4 && nq.indexOf(q) >= 0) score += 40;
+/* 二元组重叠：问题权重高，答案权重低 */
+var qb = bigrams(q), ib = bigrams(nq), ab = bigrams(na), key;
+for(key in qb){
+if(ib[key]) score += 3;
+else if(ab[key]) score += 1;
+}
+/* 数字与英文词命中 */
+var tokens = query.toLowerCase().match(/[a-z]+\d*|\d+(\.\d+)?%?/g) || [];
+var hay = (item.q + " " + item.a + " " + (item.k||"")).toLowerCase();
+for(i=0;i<tokens.length;i++){
+if(tokens[i].length >= 2 && hay.indexOf(tokens[i]) >= 0) score += 8;
+}
+return score;
+}
+function findAnswers(query){
+return QA.map(function(item){ return {item:item, score:scoreItem(query,item)};})
+.sort(function(x,y){ return y.score - x.score;});
+}
+function byNum(n){
+for(var i=0;i<QA.length;i++) if(QA[i].n === n) return QA[i];
+return null;
+}
+function related(item){
+var same = QA.filter(function(x){ return x.c === item.c && x.n!== item.n;});
+var idx = 0, i;
+for(i=0;i<QA.length;i++) if(QA[i].n === item.n) idx = i;
+var out = [];
+for(i=1;i<=QA.length && out.length<2;i++){
+var cand = QA[(idx+i) % QA.length];
+if(cand.c === item.c) out.push(cand);
+}
+return out.length? out: same.slice(0,2);
+}
+
+var messagesEl = document.getElementById("messages");
+function scrollChat(){ messagesEl.scrollTop = messagesEl.scrollHeight;}
+function addRow(html, who){
+var row = document.createElement("div");
+row.className = "row " + who;
+row.innerHTML = '<div class="bubble">' + html + "</div>";
+messagesEl.appendChild(row);
+scrollChat();
+return row;
+}
+function chipHtml(item){
+return '<button type="button" class="chip" data-ask="' + item.n + '">' + esc(item.q) + "</button>";
+}
+function answerHtml(item){
+var rel = related(item).map(chipHtml).join("");
+return '<div class="ans-meta">第 ' + item.n + " 问 · " + esc(CATS[item.c]) + "</div>"
++ '<div class="ans-q">' + esc(item.q) + "</div>"
++ '<p class="ans-a">' + esc(item.a) + "</p>"
++ '<div class="ans-actions"><button type="button" class="copy-btn" data-copy="' + item.n + '">复制答案</button>'
++ '<span class="related-label">你可能还想问</span>' + rel + "</div>";
+}
+function ask(text){
+text = String(text || "").trim();
+if(!text) return;
+addRow("<p>" + esc(text) + "</p>", "me");
+var typing = addRow('<p class="typing">···</p>', "bot");
+setTimeout(function(){
+var ranked = findAnswers(text);
+var best = ranked[0];
+var html;
+if(best && best.score >= 10){
+html = answerHtml(best.item);
+}else{
+var sugg = ranked.slice(0,3).filter(function(r){ return r.score > 0;});
+html = "<p>《百问百答》资料里没有找到完全对应的答案。可以换个说法再问，或看看最接近的这几条：</p>"
++ '<div class="ans-actions">'
++ (sugg.length? sugg.map(function(r){ return chipHtml(r.item);}).join("")
+: QUICK.slice(0,3).map(function(q){ return '<button type="button" class="chip" data-ask-text="' + esc(q) + '">' + esc(q) + "</button>";}).join(""))
++ "</div>";
+}
+typing.querySelector(".bubble").innerHTML = html;
+scrollChat();
+}, 320);
+}
+
+/* 欢迎语与快捷问题 */
+addRow("<p>你好，我是《AQUA AI 百问百答》自动问答。输入问题即可，例如「六大业务模块分别是什么」「三倍释放是什么意思」。</p>", "bot");
+var quickEl = document.getElementById("quickChips");
+quickEl.innerHTML = QUICK.map(function(q){
+return '<button type="button" class="chip" data-ask-text="' + esc(q) + '">' + esc(q) + "</button>";
+}).join("");
+
+document.getElementById("composer").addEventListener("submit", function(e){
+e.preventDefault();
+var input = document.getElementById("questionInput");
+ask(input.value);
+input.value = "";
+input.focus();
+});
+
+/* 全局点击：快捷提问 / 相关问题 / 复制 */
+document.addEventListener("click", function(e){
+var t = e.target;
+var askBtn = t.closest? t.closest("[data-ask]"): null;
+var askTextBtn = t.closest? t.closest("[data-ask-text]"): null;
+var copyBtn = t.closest? t.closest("[data-copy]"): null;
+if(askBtn){
+var item = byNum(parseInt(askBtn.getAttribute("data-ask"), 10));
+if(item){ switchTab(true); ask(item.q);}
+}else if(askTextBtn){
+switchTab(true);
+ask(askTextBtn.getAttribute("data-ask-text"));
+}else if(copyBtn){
+var it = byNum(parseInt(copyBtn.getAttribute("data-copy"), 10));
+if(!it) return;
+var text = it.q + "\n" + it.a;
+var done = function(){
+var old = copyBtn.textContent;
+copyBtn.textContent = "已复制";
+setTimeout(function(){ copyBtn.textContent = old;}, 1400);
+};
+if(navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done();});
+}else{ fallbackCopy(text); done();}
+}
+});
+function fallbackCopy(text){
+var ta = document.createElement("textarea");
+ta.value = text;
+ta.style.position = "fixed"; ta.style.opacity = "0";
+document.body.appendChild(ta);
+ta.select();
+try{ document.execCommand("copy");}catch(err){}
+document.body.removeChild(ta);
+}
+
+/* 页签切换 */
+var tabChat = document.getElementById("tabChat");
+var tabBrowse = document.getElementById("tabBrowse");
+var chatCard = document.getElementById("chatCard");
+var browseCard = document.getElementById("browseCard");
+function switchTab(toChat){
+tabChat.setAttribute("aria-selected", toChat? "true": "false");
+tabBrowse.setAttribute("aria-selected", toChat? "false": "true");
+chatCard.hidden =!toChat;
+browseCard.hidden = toChat;
+if(toChat) scrollChat();
+}
+tabChat.addEventListener("click", function(){ switchTab(true);});
+tabBrowse.addEventListener("click", function(){ switchTab(false);});
+
+/* 全部问题：分类筛选 + 搜索 + 展开 */
+var activeCat = -1;
+var catEl = document.getElementById("catChips");
+function renderCats(){
+var html = '<button type="button" data-cat="-1" aria-pressed="' + (activeCat === -1) + '">全部</button>';
+CATS.forEach(function(c, i){
+html += '<button type="button" data-cat="' + i + '" aria-pressed="' + (activeCat === i) + '">' + esc(c) + "</button>";
+});
+catEl.innerHTML = html;
+}
+catEl.addEventListener("click", function(e){
+var btn = e.target.closest? e.target.closest("[data-cat]"): null;
+if(!btn) return;
+activeCat = parseInt(btn.getAttribute("data-cat"), 10);
+renderCats();
+renderList();
+});
+
+var listEl = document.getElementById("qaList");
+var countEl = document.getElementById("browseCount");
+var searchEl = document.getElementById("searchInput");
+function renderList(){
+var kw = norm(searchEl.value);
+var items = QA.filter(function(item){
+if(activeCat >= 0 && item.c!== activeCat) return false;
+if(!kw) return true;
+return norm(item.q + item.a + item.n + (item.k || "")).indexOf(kw) >= 0;
+});
+countEl.textContent = "共 " + items.length + " 条";
+if(!items.length){
+listEl.innerHTML = '<div class="empty">没有找到匹配的问题，换个关键词试试。</div>';
+return;
+}
+listEl.innerHTML = items.map(function(item){
+return '<div class="qa" data-qa="' + item.n + '">'
++ '<button type="button" class="qa-head" aria-expanded="false">'
++ '<span class="qa-num">' + item.n + "</span>"
++ '<span class="qa-q">' + esc(item.q) + "</span>"
++ '<span class="arrow" aria-hidden="true">▾</span></button>'
++ '<div class="qa-body" hidden>'
++ '<div class="cat">' + esc(CATS[item.c]) + "</div>"
++ '<div class="a">' + esc(item.a) + "</div>"
++ '<button type="button" class="ask-btn" data-ask="' + item.n + '">在对话中提问</button>'
++ "</div></div>";
+}).join("");
+}
+listEl.addEventListener("click", function(e){
+var head = e.target.closest? e.target.closest(".qa-head"): null;
+if(!head) return;
+var qa = head.parentNode;
+var body = qa.querySelector(".qa-body");
+var open = qa.classList.toggle("open");
+body.hidden =!open;
+head.setAttribute("aria-expanded", open? "true": "false");
+});
+searchEl.addEventListener("input", renderList);
+
+document.getElementById("statQ").textContent = QA.length;
+document.getElementById("statC").textContent = CATS.length;
+renderCats();
+renderList();
+</script>
+</body>
+</html>
